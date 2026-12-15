@@ -70,7 +70,8 @@ public static class NewsletterWeb
             });
     }
 
-    public static void Map(WebApplication app)
+    // Must run before authentication, including the remote OAuth callback.
+    public static void UseSecurity(WebApplication app)
     {
         var options = app.Services.GetRequiredService<NewsletterOptions>();
         if (!options.Configured) return;
@@ -79,7 +80,9 @@ public static class NewsletterWeb
         {
             if (c.Request.Path.StartsWithSegments("/newsletter") || c.Request.Path.StartsWithSegments("/api/private/newsletter"))
             {
-                if (!c.Request.IsHttps)
+                if (!c.Request.IsHttps ||
+                    !Uri.TryCreate(options.PublicBaseUrl, UriKind.Absolute, out var origin) ||
+                    !string.Equals(c.Request.Host.Value, origin.Authority, StringComparison.OrdinalIgnoreCase))
                 {
                     c.Response.StatusCode = 404;
                     return;
@@ -92,7 +95,12 @@ public static class NewsletterWeb
             }
             await next(c);
         });
+    }
 
+    public static void Map(WebApplication app)
+    {
+        var options = app.Services.GetRequiredService<NewsletterOptions>();
+        if (!options.Configured) return;
         var operatorOnly = new AuthorizeAttribute { AuthenticationSchemes = OperatorDashboard.Scheme };
         app.MapGet(AdminPath, async (HttpContext c, IAntiforgery csrf, NewsletterStore store) =>
             await DashboardAsync(c, csrf, store, options))

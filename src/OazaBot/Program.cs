@@ -75,6 +75,7 @@ if (privateRoot is not null)
     catch (UnauthorizedAccessException) { }
 }
 var app = builder.Build();
+NewsletterWeb.UseSecurity(app);
 OperatorDashboard.Map(app);
 NewsletterWeb.Map(app);
 DocumentationSite.Map(app);
