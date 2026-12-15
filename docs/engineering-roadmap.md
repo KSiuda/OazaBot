@@ -43,3 +43,7 @@ Zakres planowej modularizacji zakończony PR #71. Przed 1.0 nie realizujemy dals
 - BuddyReadPanel przejmuje listę, szczegóły, tworzenie lektury, członkostwo, postęp i tworzenie publicznych wątków. LibraryBookPicker współdzieli dotychczasowe wybieranie książek z Bingo. Zachowane blokady, kontrola dostępu, prywatność postępu i identyfikatory komponentów. Wspólne zamykanie aktywności pozostaje w routingu.
 - NextReadPanel przejmuje pełną obsługę głosowań TBR: listę, tworzenie, zapis, szczegóły, głosy, zamykanie/usuwanie i rozpoczynanie zwycięskiej książki. Zachowane sprawdzanie kanału i uprawnień, prywatność wyników, ponowna walidacja w transakcjach i dotychczasowe ID komponentów. Routing potwierdzenia usunięcia pozostaje w SocialFeature.
 - Domknięcie paneli społeczności: ReadingSessionPanel, ReadingJournalPanel i ReadingChroniclePanel przejmują obsługę czytanek, dziennika i kroniki; współdzielone predykaty widoczności i cache zachowują dotychczasowy zakres. Bingo, wyzwania i Buddy Read przejmują pozostałe operacje zapisu i zamknięcia; router zachowuje autoryzację, ACK, nawigację oraz potwierdzenia. Testy architektoniczne zabezpieczają kompozycję i brak zależności paneli od routera. Dalsze wydzielanie kodu tylko w odpowiedzi na rzeczywistą potrzebę; priorytetem pozostaje stabilizacja 1.0.
+
+
+### Private publication notifications
+Experimental opt-in module, disabled by default; see [private newsletter design and acceptance](private-newsletter.md). No guild admin access or public commands. Production activation requires the listed acceptance checks.
