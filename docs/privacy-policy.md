@@ -70,3 +70,7 @@ Korzystamy z kontroli dostępu według ról i serwerów, HTTPS, oddzielnych zakr
 ## 9. Zmiany polityki
 
 Aktualna polityka jest dostępna na tej stronie. Istotne zmiany komunikujemy zgodnie z prawem; jeśli nowy cel wymaga zgody, prosimy o nią osobno. [Regulamin OazaBota](/terms).
+
+
+## Optional private publication notifications
+If enabled, a separate invitation-only service provides non-promotional Discord notifications of general-audience literary publications. Subscription requires explicit permission; the operator may record prior consent or the reader may accept a one-time invitation after Discord identity confirmation. We store Discord ID, consent date/source, expiring invitation hashes and delivery status, separate from guild features. OAuth access tokens are not stored. Withdraw and remove these records at /newsletter/preferences after Discord authentication, or contact the operator. Already delivered Discord messages remain in Discord; provider backups may be retained according to the hosting retention policy. The service is disabled until operational and privacy acceptance is complete.

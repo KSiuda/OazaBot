@@ -19,10 +19,10 @@ namespace OazaBot.Web.Operator;
 
 public static class OperatorDashboard
 {
-    private const string Scheme = "OazaOperator";
+    internal const string Scheme = "OazaOperator";
     private const string Root = "/admin";
     private static readonly DateTimeOffset Started = DateTimeOffset.UtcNow;
-    private static string? Hash(IConfiguration c)
+    internal static string? Hash(IConfiguration c)
     {
         var raw = c["Dashboard:PasswordHash"];
         return raw is { Length: 64 } && raw.All(Uri.IsHexDigit) ? raw.ToUpperInvariant() : null;
@@ -62,6 +62,13 @@ public static class OperatorDashboard
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy<string>("operator-login", LoginPartition);
+            options.AddPolicy<string>("newsletter-public", LoginPartition);
+            options.AddFixedWindowLimiter("newsletter-api", limiter =>
+            {
+                limiter.PermitLimit = 12;
+                limiter.Window = TimeSpan.FromMinutes(1);
+                limiter.QueueLimit = 0;
+            });
             options.AddFixedWindowLimiter("operator-read", limiter =>
             {
                 limiter.PermitLimit = 30;
@@ -93,8 +100,8 @@ public static class OperatorDashboard
         });
     }
 
-    private static string E(object? value) => WebUtility.HtmlEncode(value?.ToString() ?? "—");
-    private static IResult Html(string title, string body) => Results.Content("""
+    internal static string E(object? value) => WebUtility.HtmlEncode(value?.ToString() ?? "—");
+    internal static IResult Html(string title, string body) => Results.Content("""
         <!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title>OazaBot — TITLE</title><style>
         :root{color-scheme:dark;--bg:#10191a;--panel:#192827;--ink:#eef3ec;--muted:#a9bdb3;--accent:#e5c27b}
@@ -110,7 +117,7 @@ public static class OperatorDashboard
         .login{max-width:440px;margin:10vh auto}.error{color:#ffb0a5}footer{font-size:.85rem;color:var(--muted);margin-top:28px}
         </style></head><body><main>BODY<footer>OazaBot · prywatny panel operatora · panel prywatny</footer></main></body></html>
         """.Replace("TITLE", E(title)).Replace("BODY", body), "text/html; charset=utf-8");
-    private static string Token(HttpContext c, IAntiforgery csrf)
+    internal static string Token(HttpContext c, IAntiforgery csrf)
     {
         var t = csrf.GetAndStoreTokens(c);
         return "<input type=\"hidden\" name=\"" + E(t.FormFieldName) + "\" value=\"" + E(t.RequestToken) + "\">";
@@ -381,6 +388,8 @@ public static class OperatorDashboard
             string Card(string name, string value) => "<section><h2>" + E(name) + "</h2><strong class=\"big\">" + E(value) + "</strong></section>";
             var body = new StringBuilder("<header><div><h1>🌴 OazaBot</h1><p>Stan aplikacji · " + E(DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss zzz")) + "</p></div><form method=\"post\" action=\"/admin/logout\">" + Token(c, csrf) + "<button>Wyloguj</button></form></header>");
             body.Append("<a class=\"button\" href=\"/admin\">Odśwież</a> <a class=\"button\" href=\"/admin/privacy\">Zarządzanie danymi</a> <a class=\"button\" href=\"/admin/integrations\">Integracje z serwerem</a> <a class=\"button\" href=\"/admin/servers\">Serwery Discord</a><div class=\"grid\">");
+            if (c.RequestServices.GetRequiredService<OazaBot.Features.Newsletter.NewsletterOptions>().Configured)
+                body.Append("<section><h2>Newsletter prywatny</h2><a class=\"button\" href=\"/admin/newsletter\">Zarządzaj subskrypcjami</a></section>");
             body.Append(Card("Gotowość", ready ? "Gotowy" : "Niegotowy")).Append(Card("Discord", client.ConnectionState.ToString())).Append(Card("Serwery", $"{registry.All.Count(g => g.Lifecycle.Accepting)}/{registry.ConfiguredCount}")).Append(Card("RAM", (process.WorkingSet64 / 1048576) + " MiB")).Append("</div>");
             body.Append("<section><h2>Proces i interakcje</h2><dl>").Append(D("Czas od uruchomienia", (DateTimeOffset.UtcNow - Started).ToString(@"d\.hh\:mm\:ss"))).Append(D("Magazyn", config["Storage:Provider"] ?? "Json")).Append(D("CPU łącznie (s)", Math.Round(process.TotalProcessorTime.TotalSeconds, 1))).Append(D("Aktywne", M(metrics, "active"))).Append(D("Przyjęte", M(metrics, "accepted"))).Append(D("Odrzucone", M(metrics, "rejected"))).Append(D("Błędy dispatchera", M(metrics, "failed"))).Append(D("ACK p95 (ms)", M(ack, "p95Ms"))).Append(D("ACK p99 (ms)", M(ack, "p99Ms"))).Append(D("Próbki ACK", M(ack, "samples"))).Append("</dl><p>Liczniki od restartu; nie obejmują wszystkich błędów biznesowych.</p></section>");
             body.Append("<section><h2>Magazyn i kopie</h2><dl>").Append(D("Inicjalizacja", registry.Initialized ? "gotowa" : "oczekuje / ponawia")).Append(D("Kopie lokalne", backups.Mode)).Append("</dl><p>Stan lokalnych plików nie potwierdza odtworzenia ani kopii dostawcy hostingu.</p></section>");
