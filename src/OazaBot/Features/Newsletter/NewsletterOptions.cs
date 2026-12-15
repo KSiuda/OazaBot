@@ -18,7 +18,8 @@ public sealed class NewsletterOptions(IConfiguration config)
         && Uri.TryCreate(PublicBaseUrl, UriKind.Absolute, out var uri)
         && uri.Scheme == "https" && uri.AbsolutePath == "/" && string.IsNullOrEmpty(uri.UserInfo)
         && string.IsNullOrEmpty(uri.Query) && string.IsNullOrEmpty(uri.Fragment);
-    public bool CanSend => Enabled && Configured && ApiKey.Length >= 32;
+    public bool CanEnroll => Enabled && Configured && config.GetValue<bool>("Newsletter:PrivacyAcceptanceVerified");
+    public bool CanSend => CanEnroll && ApiKey.Length is >= 32 and <= 512;
 
     public bool AcceptsKey(string supplied) => CanSend && supplied.Length <= 512 &&
         CryptographicOperations.FixedTimeEquals(

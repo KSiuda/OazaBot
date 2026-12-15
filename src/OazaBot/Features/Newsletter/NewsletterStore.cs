@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace OazaBot.Features.Newsletter;
 
-public sealed record NewsletterSubscriber(string UserId, DateTime ConsentAt, string Source);
+public sealed record NewsletterSubscriber(string UserId, DateTime ConsentAt, string Source, bool Paused);
 public sealed record NewsletterHistory(int Number, string Slug, int Pending, int Sent, int Uncertain);
 public sealed record NewsletterDelivery(Guid IssueId, string UserId, int Number, string Slug);
 
@@ -32,7 +32,7 @@ public sealed class NewsletterStore(NewsletterOptions options)
                         await using var schema = new NpgsqlCommand("""
                             CREATE TABLE IF NOT EXISTS oazabot_newsletter_subscribers_v1 (
                                 user_id text PRIMARY KEY, consent_at timestamptz NOT NULL,
-                                consent_source text NOT NULL
+                                consent_source text NOT NULL, paused boolean NOT NULL DEFAULT false
                             );
                             CREATE TABLE IF NOT EXISTS oazabot_newsletter_invites_v1 (
                                 code_hash text PRIMARY KEY, target_id text,
@@ -78,7 +78,7 @@ public sealed class NewsletterStore(NewsletterOptions options)
 
     public async Task<string> InviteAsync(ulong? target, CancellationToken ct)
     {
-        if (!options.Enabled) throw new InvalidOperationException("Newsletter disabled.");
+        if (!options.CanEnroll) throw new InvalidOperationException("Newsletter disabled.");
         string code = NewsletterCodes.Create();
         await using var db = await OpenAsync(ct);
         await using var cmd = Command(db, null, """
@@ -92,7 +92,7 @@ public sealed class NewsletterStore(NewsletterOptions options)
 
     public async Task<bool> IsInviteAvailableAsync(string code, CancellationToken ct)
     {
-        if (!options.Enabled || !NewsletterCodes.IsValid(code)) return false;
+        if (!options.CanEnroll || !NewsletterCodes.IsValid(code)) return false;
         await using var db = await OpenAsync(ct);
         await using var cmd = Command(db, null, """
             SELECT EXISTS (SELECT 1 FROM oazabot_newsletter_invites_v1
@@ -103,7 +103,7 @@ public sealed class NewsletterStore(NewsletterOptions options)
 
     public async Task<bool> RedeemAsync(string code, ulong user, CancellationToken ct)
     {
-        if (!options.Enabled || user == 0 || !NewsletterCodes.IsValid(code)) return false;
+        if (!options.CanEnroll || user == 0 || !NewsletterCodes.IsValid(code)) return false;
         await using var db = await OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         await using var consume = Command(db, tx, """
@@ -118,7 +118,7 @@ public sealed class NewsletterStore(NewsletterOptions options)
 
     public async Task<bool> AddWithConsentAsync(ulong user, CancellationToken ct)
     {
-        if (!options.Enabled || user == 0) return false;
+        if (!options.CanEnroll || user == 0) return false;
         await using var db = await OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         if (!await AddAsync(db, tx, user, "operator-confirmed", ct)) return false;
@@ -135,7 +135,7 @@ public sealed class NewsletterStore(NewsletterOptions options)
             WHERE (SELECT count(*) FROM oazabot_newsletter_subscribers_v1)<@limit
                OR EXISTS(SELECT 1 FROM oazabot_newsletter_subscribers_v1 WHERE user_id=@user)
             ON CONFLICT (user_id) DO UPDATE SET consent_at=excluded.consent_at,
-                consent_source=excluded.consent_source
+                consent_source=excluded.consent_source, paused=false
             """, ("user", Key(user)), ("source", source), ("limit", SubscriberLimit));
         return await cmd.ExecuteNonQueryAsync(ct) == 1;
     }
@@ -156,7 +156,7 @@ public sealed class NewsletterStore(NewsletterOptions options)
     {
         await using var db = await OpenAsync(ct);
         await using var cmd = Command(db, null, """
-            SELECT EXISTS(SELECT 1 FROM oazabot_newsletter_subscribers_v1 WHERE user_id=@user)
+            SELECT EXISTS(SELECT 1 FROM oazabot_newsletter_subscribers_v1 WHERE user_id=@user AND NOT paused)
             """, ("user", Key(user)));
         return await cmd.ExecuteScalarAsync(ct) is true;
     }
@@ -174,7 +174,7 @@ public sealed class NewsletterStore(NewsletterOptions options)
         if (await insert.ExecuteNonQueryAsync(ct) == 0) return false;
         await using var queue = Command(db, tx, """
             INSERT INTO oazabot_newsletter_deliveries_v1(issue_id,user_id,state,updated_at)
-            SELECT @id,user_id,'pending',now() FROM oazabot_newsletter_subscribers_v1
+            SELECT @id,user_id,'pending',now() FROM oazabot_newsletter_subscribers_v1 WHERE NOT paused
             """, ("id", issue.Id));
         await queue.ExecuteNonQueryAsync(ct);
         await tx.CommitAsync(ct);
@@ -189,7 +189,8 @@ public sealed class NewsletterStore(NewsletterOptions options)
             WITH next AS (
                 SELECT d.issue_id,d.user_id FROM oazabot_newsletter_deliveries_v1 d
                 JOIN oazabot_newsletter_issues_v1 i ON i.id=d.issue_id
-                WHERE d.state='pending' ORDER BY i.queued_at,d.user_id
+                JOIN oazabot_newsletter_subscribers_v1 s ON s.user_id=d.user_id
+                WHERE d.state='pending' AND NOT s.paused ORDER BY i.queued_at,d.user_id
                 LIMIT 1 FOR UPDATE OF d SKIP LOCKED
             )
             UPDATE oazabot_newsletter_deliveries_v1 d SET state='reserved',updated_at=now()
@@ -205,22 +206,34 @@ public sealed class NewsletterStore(NewsletterOptions options)
     {
         if (state is not ("sent" or "uncertain" or "unavailable")) throw new ArgumentException("Invalid outcome.");
         await using var db = await OpenAsync(ct);
-        await using var cmd = Command(db, null, """
+        await using var tx = await db.BeginTransactionAsync(ct);
+        await using var cmd = Command(db, tx, """
             UPDATE oazabot_newsletter_deliveries_v1 SET state=@state,updated_at=now()
             WHERE issue_id=@id AND user_id=@user AND state='reserved'
             """, ("state", state), ("id", delivery.IssueId), ("user", delivery.UserId));
         await cmd.ExecuteNonQueryAsync(ct);
+        if (state == "unavailable")
+        {
+            // A blocked/unavailable DM is not permission to try again next issue.
+            await using var pause = Command(db, tx, """
+                UPDATE oazabot_newsletter_subscribers_v1 SET paused=true WHERE user_id=@user;
+                UPDATE oazabot_newsletter_deliveries_v1 SET state='unavailable',updated_at=now()
+                WHERE user_id=@user AND state='pending';
+                """, ("user", delivery.UserId));
+            await pause.ExecuteNonQueryAsync(ct);
+        }
+        await tx.CommitAsync(ct);
     }
 
     public async Task<NewsletterSubscriber[]> SubscribersAsync(CancellationToken ct)
     {
         await using var db = await OpenAsync(ct);
         await using var cmd = Command(db, null, """
-            SELECT user_id,consent_at,consent_source FROM oazabot_newsletter_subscribers_v1 ORDER BY consent_at
+            SELECT user_id,consent_at,consent_source,paused FROM oazabot_newsletter_subscribers_v1 ORDER BY consent_at
             """);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         var rows = new List<NewsletterSubscriber>();
-        while (await r.ReadAsync(ct)) rows.Add(new(r.GetString(0), r.GetDateTime(1), r.GetString(2)));
+        while (await r.ReadAsync(ct)) rows.Add(new(r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetBoolean(3)));
         return rows.ToArray();
     }
 

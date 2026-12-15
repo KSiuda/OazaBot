@@ -113,7 +113,7 @@ public static class NewsletterWeb
                 await store.RemoveAsync(remove, c.RequestAborted);
                 return Results.Redirect(AdminPath);
             }
-            if (!options.Enabled) return Results.BadRequest("Moduł wyłączony.");
+            if (!options.CanEnroll) return Results.BadRequest("Moduł wyłączony.");
             if (action == "invite")
             {
                 string code = await store.InviteAsync(user, c.RequestAborted);
@@ -158,7 +158,7 @@ public static class NewsletterWeb
             if (user is null) return Login(PreferencesPath);
             bool active = await store.IsSubscribedAsync(user.Value, c.RequestAborted);
             return Page("Subskrypcja Discord", "<h1>Między rozdziałami</h1><p>" +
-                (active ? "Subskrypcja aktywna." : "Brak aktywnej subskrypcji.") +
+                (active ? "Subskrypcja aktywna." : "Brak aktywnej subskrypcji lub dostarczanie jest wstrzymane.") +
                 "</p><p>Usunięcie wypisuje konto i usuwa jego rekord zgody, przypisane zaproszenia i osobistą historię dostarczeń. Nie usuwa wiadomości już dostarczonych w Discordzie.</p><form method=\"post\" action=\"" + PreferencesPath + "\">" +
                 OperatorDashboard.Token(c, csrf) + "<button>Wypisz się i usuń dane newslettera</button></form><p><a href=\"/privacy\">Polityka prywatności</a></p>");
         }).RequireRateLimiting("newsletter-public");
@@ -194,8 +194,8 @@ public static class NewsletterWeb
             "<input type=\"hidden\" name=\"action\" value=\"" + E(action) + "\">" + body +
             "<label>Hasło operatora</label><input name=\"password\" type=\"password\" required maxlength=\"256\" autocomplete=\"current-password\"><button>" + E(label) + "</button></form>";
         var html = new StringBuilder("<h1>Newsletter prywatny</h1><p>Wyłącznie dobrowolne, niepromocyjne powiadomienia. Limit 100 aktywnych subskrypcji. " +
-            (options.Enabled ? "Moduł włączony." : "Moduł wyłączony — nadal można usuwać dane.") + "</p>");
-        if (options.Enabled)
+            (options.CanEnroll ? "Moduł włączony." : "Moduł wyłączony — nadal można usuwać dane.") + "</p>");
+        if (options.CanEnroll)
         {
             html.Append("<section><h2>Jednorazowe zaproszenie</h2>").Append(Form("invite",
                 "<label>Discord ID (opcjonalnie, przypisanie do odbiorcy)</label><input name=\"user\" maxlength=\"20\">", "Wygeneruj link")).Append("</section>");
@@ -206,7 +206,7 @@ public static class NewsletterWeb
         html.Append("<section><h2>Subskrybenci (").Append(subscribers.Length).Append(")</h2>");
         foreach (var sub in subscribers)
             html.Append("<details><summary>").Append(E(sub.UserId)).Append(" · ").Append(E(sub.ConsentAt.ToString("yyyy-MM-dd HH:mm 'UTC'")))
-                .Append(" · ").Append(E(sub.Source)).Append("</summary>")
+                .Append(" · ").Append(E(sub.Source)).Append(sub.Paused ? " · wstrzymana (DM niedostępne)" : " · aktywna").Append("</summary>")
                 .Append(Form("remove", "<input type=\"hidden\" name=\"user\" value=\"" + E(sub.UserId) + "\">", "Usuń subskrypcję i dane")).Append("</details>");
         html.Append("</section><section><h2>Historia wydań</h2><p>Niepotwierdzone obejmują rezerwacje po awarii i niedostępne DM. Nie są ponawiane automatycznie. Usuwanie subskrypcji usuwa jej osobiste rekordy, więc liczniki mogą się zmienić.</p>");
         foreach (var issue in await store.HistoryAsync(c.RequestAborted))

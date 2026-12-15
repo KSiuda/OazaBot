@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using OazaBot.Features.Newsletter;
+using Xunit;
 
 namespace OazaBot.Tests;
 
