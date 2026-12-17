@@ -10,7 +10,7 @@ Sprawdź Dziennik audytu serwera Discord. Zabezpieczenia antyraidowe mogą bloko
 
 ## Bot nie tworzy wątku
 
-Sprawdź konfigurację kanału w /administracja → Automatyczne wątki i uprawnienia Create Public Threads, View Channel, Read Message History i Send Messages in Threads. Odpowiedzi, boty i wiadomości wewnątrz wątku nie uruchamiają automatyzacji. [Instrukcja](/docs/automation).
+Sprawdź konfigurację kanału w /administracja → Automatyczne wątki i uprawnienia Create Public Threads, View Channel, Read Message History i Send Messages in Threads. Zwykłe wiadomości i odpowiedzi użytkowników na skonfigurowanym kanale uruchamiają automatyzację; boty, webhooki, wiadomości systemowe i wiadomości wewnątrz wątku nie. [Instrukcja](/docs/automation).
 
 ## Nie dochodzą wiadomości prywatne
 
