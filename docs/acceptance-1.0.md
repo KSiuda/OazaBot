@@ -27,6 +27,7 @@ Zapisuj datę, wersję/commit, konto testowe i rolę, oczekiwany/rzeczywisty rez
 - [ ] Kronika/statystyki: 0–4 i 5+ uczestników, zgody, utrata roli, wyłączone źródło, brak danych.
 - [ ] Przypomnienia: normalne i cykliczne, DM, odłożenie, próby ponowienia, restart.
 - [ ] Automatyczne wątki i pytanie dnia: tylko skonfigurowane kanały, brak duplikatów, uprawnienia.
+- [ ] Automatyczne wątki: zwykła wiadomość i odpowiedź użytkownika na włączonym kanale otrzymują osobne wątki; wiadomości w wątkach, wiadomości botów, webhooków, systemowe oraz wiadomości na wyłączonym kanale nie tworzą wątków.
 
 ## Prywatność i awarie
 - [ ] Eksport własny, selektywne i pełne usunięcie, stary panel po usunięciu, konto innej osoby, restart i odtworzenie.

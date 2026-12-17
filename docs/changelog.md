@@ -6,6 +6,7 @@ Najważniejsze zmiany funkcjonalne OazaBota. Szczegóły konfiguracji znajdziesz
 
 Nie jest to ogłoszenie wydania; pozostają bramki bezpieczeństwa i akceptacji z roadmapy wydania.
 
+- Automatyczne wątki powstają także pod odpowiedziami użytkowników na skonfigurowanych kanałach tekstowych.
 - Rozdzielenie paneli społeczności, wspólne predykaty dostępu i cache; brak zamierzonych zmian zachowania lub schematu.
 - CI: formatowanie, testy szybkie, integracja PostgreSQL i testy skalowania; automatyczna kontrola gotowości po wdrożeniu.
 - Uporządkowanie instrukcji operatora oraz odrębna procedura zweryfikowanego rejestru usunięć (PR #39, oczekuje wdrożenia).

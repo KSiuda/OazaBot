@@ -71,7 +71,7 @@ W razie niejednoznacznego wysłania karty nie próbuj w ciemno tworzyć kolejnej
 
 ## Automatyzacje
 
-Automatyczne wątki: /administracja → Automatyczne wątki lub /autothread. Wybierz kanał, włącz, ustaw nazwę, powitanie i archiwizację (60, 1440, 4320, 10080 minut). Szablony mogą używać {user} oraz {channel}. Bot pomija wiadomości botów, webhooki, odpowiedzi i wiadomości wewnątrz wątku.
+Automatyczne wątki: /administracja → Automatyczne wątki lub /autothread. Wybierz kanał, włącz, ustaw nazwę, powitanie i archiwizację (60, 1440, 4320, 10080 minut). Szablony mogą używać {user} oraz {channel}. Bot tworzy wątki zarówno pod zwykłymi wiadomościami użytkowników, jak i pod ich odpowiedziami na kanale. Pomija wiadomości botów, webhooki, wiadomości systemowe i wiadomości wewnątrz wątku.
 
 Pytanie dnia: dodaj pulę pytań, ustaw kanał i godzinę, sprawdź publikację; wyłącz harmonogram, gdy niepotrzebny.
 
