@@ -70,3 +70,8 @@ Korzystamy z kontroli dostępu według ról i serwerów, HTTPS, oddzielnych zakr
 ## 9. Zmiany polityki
 
 Aktualna polityka jest dostępna na tej stronie. Istotne zmiany komunikujemy zgodnie z prawem; jeśli nowy cel wymaga zgody, prosimy o nią osobno. [Regulamin OazaBota](/terms).
+
+
+## Opcjonalne powiadomienia o publikacjach
+
+Jeżeli moduł zostanie włączony, niezależna usługa dostępna na zaproszenie dostarcza niepromocyjne powiadomienia o wydaniach literackich dla ogółu odbiorców. Zapis wymaga wyraźnej zgody (art. 6 ust. 1 lit. a RODO). Operator może odnotować wcześniej udzieloną zgodę lub czytelnik potwierdza jednorazowe zaproszenie po uwierzytelnieniu w Discordzie. Przechowujemy ID Discorda, datę i sposób wyrażenia zgody, skróty ważnych przez siedem dni zaproszeń oraz stan dostarczenia, niezależnie od danych serwerów. Nie zapisujemy tokenów OAuth. Dane subskrypcji są zachowane do wycofania zgody lub usunięcia; niedostępność DM wstrzymuje wysyłkę. W każdej chwili możesz wycofać zgodę i usunąć te rekordy na /newsletter/preferences po uwierzytelnieniu w Discordzie lub kontaktując się z operatorem. Nie usuwa to dostarczonych wiadomości w Discordzie. Obowiązują zasady retencji kopii dostawcy opisane powyżej. Moduł pozostaje wyłączony do zakończenia akceptacji operacyjnej i prywatności.

@@ -7,6 +7,7 @@ using OazaBot.Features.AutoThreads;
 using OazaBot.Hosting;
 using OazaBot.Web.Documentation;
 using OazaBot.Web.Operator;
+using OazaBot.Features.Newsletter;
 using OazaBot.DiscordTransport.Interactions;
 using OazaBot.Infrastructure.Persistence;
 using OazaBot.Infrastructure.Backups;
@@ -58,6 +59,7 @@ builder.Services.AddSingleton<BackupDiagnostics>();
 builder.Services.AddHostedService<DiscordBotService>();
 builder.Services.AddHostedService<StorageBackupService>();
 OperatorDashboard.Configure(builder.Services);
+NewsletterWeb.Configure(builder.Services, builder.Configuration);
 string? privateRoot = null;
 try { privateRoot = PrivateStoragePaths.ExistingPrivateRoot(builder.Environment.ContentRootPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
 if (privateRoot is not null)
@@ -73,7 +75,9 @@ if (privateRoot is not null)
     catch (UnauthorizedAccessException) { }
 }
 var app = builder.Build();
+NewsletterWeb.UseSecurity(app);
 OperatorDashboard.Map(app);
+NewsletterWeb.Map(app);
 DocumentationSite.Map(app);
 app.MapGet("/health/live", () => Results.Ok(new { status = "alive" }));
 app.MapGet("/health/ready", async (DiscordSocketClient client, GuildRuntimeRegistry registry, CancellationToken ct) =>

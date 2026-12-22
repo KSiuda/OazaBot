@@ -52,3 +52,7 @@ Panel nie jest zewnętrznym monitoringiem: gdy aplikacja nie działa, strona ró
 ## Zarządzanie serwerami
 
 [/admin/servers](https://oazabot.runasp.net/admin/servers) pokazuje zaproszone, aktywne, nieaktywne i niedostępne serwery. Aktywacja, dezaktywacja i opuszczenie wymagają potwierdzenia oraz hasła operatora. Główny serwer jest chroniony. Nieaktywny zakres nadal ma kopie i obsługę usuwania danych (również po opuszczeniu Discorda). Aktywacja wymaga PostgreSQL. [Instrukcja instalacji](/docs/installation).
+
+
+### Private publication notifications
+Experimental opt-in module, disabled by default; see [private newsletter design and acceptance](private-newsletter.md). No guild admin access or public commands. Production activation requires the listed acceptance checks.
