@@ -28,7 +28,8 @@ public sealed class NewsletterRulesTests
     {
         var issue = new NewsletterIssue(Guid.NewGuid(), 1, slug, audience);
         Assert.Equal(expected, issue.IsValid);
-        if (expected) Assert.Equal("https://konradsiuda.pl/newsletter/1-tytul", issue.Url);
+        if (expected)
+            Assert.Equal("https://konradsiuda.pl/newsletter/1-tytul", issue.Url);
     }
 
     [Fact]
