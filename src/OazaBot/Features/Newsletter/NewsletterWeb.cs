@@ -26,7 +26,8 @@ public static class NewsletterWeb
         services.AddSingleton(options);
         services.AddSingleton<NewsletterStore>();
         services.AddHostedService<NewsletterWorker>();
-        if (!options.Configured) return;
+        if (!options.Configured)
+            return;
         services.AddAuthentication()
             .AddCookie(ReaderScheme, o =>
             {
@@ -74,7 +75,8 @@ public static class NewsletterWeb
     public static void UseSecurity(WebApplication app)
     {
         var options = app.Services.GetRequiredService<NewsletterOptions>();
-        if (!options.Configured) return;
+        if (!options.Configured)
+            return;
 
         app.Use(async (c, next) =>
         {
@@ -100,7 +102,8 @@ public static class NewsletterWeb
     public static void Map(WebApplication app)
     {
         var options = app.Services.GetRequiredService<NewsletterOptions>();
-        if (!options.Configured) return;
+        if (!options.Configured)
+            return;
         var operatorOnly = new AuthorizeAttribute { AuthenticationSchemes = OperatorDashboard.Scheme };
         app.MapGet(AdminPath, async (HttpContext c, IAntiforgery csrf, NewsletterStore store) =>
             await DashboardAsync(c, csrf, store, options))
@@ -108,20 +111,23 @@ public static class NewsletterWeb
 
         app.MapPost(AdminPath, async (HttpContext c, IAntiforgery csrf, NewsletterStore store, IConfiguration config) =>
         {
-            if (!await ValidFormAsync(c, csrf)) return Results.BadRequest();
+            if (!await ValidFormAsync(c, csrf))
+                return Results.BadRequest();
             var form = await c.Request.ReadFormAsync(c.RequestAborted);
             if (!OperatorDashboard.Verify(OperatorDashboard.Hash(config), form["password"].ToString()))
                 return Results.BadRequest("Nieprawidłowe potwierdzenie operatora.");
             string action = form["action"].ToString();
             string raw = form["user"].ToString().Trim();
             ulong? user = ulong.TryParse(raw, out var id) && id != 0 ? id : null;
-            if (raw.Length != 0 && user is null) return Results.BadRequest("Nieprawidłowe Discord ID.");
+            if (raw.Length != 0 && user is null)
+                return Results.BadRequest("Nieprawidłowe Discord ID.");
             if (action == "remove" && user is ulong remove)
             {
                 await store.RemoveAsync(remove, c.RequestAborted);
                 return Results.Redirect(AdminPath);
             }
-            if (!options.CanEnroll) return Results.BadRequest("Moduł wyłączony.");
+            if (!options.CanEnroll)
+                return Results.BadRequest("Moduł wyłączony.");
             if (action == "invite")
             {
                 string code = await store.InviteAsync(user, c.RequestAborted);
@@ -143,7 +149,8 @@ public static class NewsletterWeb
             if (!NewsletterCodes.IsValid(code) || !await store.IsInviteAvailableAsync(code!, c.RequestAborted))
                 return Results.NotFound("Zaproszenie niedostępne.");
             var user = await IdentityAsync(c);
-            if (user is null) return Login(JoinPath + "?code=" + Uri.EscapeDataString(code!));
+            if (user is null)
+                return Login(JoinPath + "?code=" + Uri.EscapeDataString(code!));
             return Page("Potwierdzenie subskrypcji",
                 "<h1>Między rozdziałami — powiadomienia Discord</h1><p>Dobrowolne, niepromocyjne powiadomienia o opublikowanych wydaniach. OazaBot zapisze ID Twojego konta Discord, datę i sposób wyrażenia zgody oraz stan dostarczenia. Możesz w każdej chwili zrezygnować i usunąć te dane.</p>" +
                 "<p><a href=\"/privacy\">Polityka prywatności</a></p><form method=\"post\" action=\"" + JoinPath + "\">" + OperatorDashboard.Token(c, csrf) +
@@ -153,7 +160,8 @@ public static class NewsletterWeb
         app.MapPost(JoinPath, async (HttpContext c, IAntiforgery csrf, NewsletterStore store) =>
         {
             var user = await IdentityAsync(c);
-            if (user is null || !await ValidFormAsync(c, csrf)) return Results.BadRequest();
+            if (user is null || !await ValidFormAsync(c, csrf))
+                return Results.BadRequest();
             var form = await c.Request.ReadFormAsync(c.RequestAborted);
             if (form["consent"] != "1" || !await store.RedeemAsync(form["code"].ToString(), user.Value, c.RequestAborted))
                 return Results.BadRequest("Zaproszenie nieważne, przypisane do innej osoby lub limit zapisów został osiągnięty.");
@@ -163,7 +171,8 @@ public static class NewsletterWeb
         app.MapGet(PreferencesPath, async (HttpContext c, IAntiforgery csrf, NewsletterStore store) =>
         {
             var user = await IdentityAsync(c);
-            if (user is null) return Login(PreferencesPath);
+            if (user is null)
+                return Login(PreferencesPath);
             bool active = await store.IsSubscribedAsync(user.Value, c.RequestAborted);
             return Page("Subskrypcja Discord", "<h1>Między rozdziałami</h1><p>" +
                 (active ? "Subskrypcja aktywna." : "Brak aktywnej subskrypcji lub dostarczanie jest wstrzymane.") +
@@ -174,7 +183,8 @@ public static class NewsletterWeb
         app.MapPost(PreferencesPath, async (HttpContext c, IAntiforgery csrf, NewsletterStore store) =>
         {
             var user = await IdentityAsync(c);
-            if (user is null || !await ValidFormAsync(c, csrf)) return Results.BadRequest();
+            if (user is null || !await ValidFormAsync(c, csrf))
+                return Results.BadRequest();
             await store.RemoveAsync(user.Value, c.RequestAborted);
             await c.SignOutAsync(ReaderScheme);
             return Page("Usunięto", "<h1>Subskrypcja usunięta</h1><p>Nie będziesz otrzymywać kolejnych powiadomień.</p>");
@@ -182,16 +192,25 @@ public static class NewsletterWeb
 
         app.MapPost("/api/private/newsletter/issues", async (HttpContext c, NewsletterStore store) =>
         {
-            if (!options.AcceptsKey(c.Request.Headers["X-Newsletter-Key"].ToString())) return Results.NotFound();
-            if (!c.Request.HasJsonContentType() || c.Request.ContentLength is > 4096) return Results.BadRequest();
+            if (!options.AcceptsKey(c.Request.Headers["X-Newsletter-Key"].ToString()))
+                return Results.NotFound();
+            if (!c.Request.HasJsonContentType() || c.Request.ContentLength is > 4096)
+                return Results.BadRequest();
             if (c.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
                 limit.MaxRequestBodySize = 4096;
             NewsletterIssue? issue;
-            try { issue = await c.Request.ReadFromJsonAsync<NewsletterIssue>(c.RequestAborted); }
+            try
+            {
+                issue = await c.Request.ReadFromJsonAsync<NewsletterIssue>(c.RequestAborted);
+            }
             catch (JsonException) { return Results.BadRequest(); }
-            if (issue is null || !issue.IsValid) return Results.BadRequest();
+            if (issue is null || !issue.IsValid)
+                return Results.BadRequest();
             bool accepted = await store.QueueAsync(issue, c.RequestAborted);
-            return Results.Ok(new { status = accepted ? "queued" : "already-queued" });
+            return Results.Ok(new
+            {
+                status = accepted ? "queued" : "already-queued"
+            });
         }).RequireRateLimiting("newsletter-api");
     }
 
@@ -240,16 +259,24 @@ public static class NewsletterWeb
 
     private static async Task<bool> ValidFormAsync(HttpContext c, IAntiforgery csrf)
     {
-        if (!c.Request.HasFormContentType || c.Request.ContentLength is > 4096) return false;
+        if (!c.Request.HasFormContentType || c.Request.ContentLength is > 4096)
+            return false;
         if (c.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
             limit.MaxRequestBodySize = 4096;
         c.Features.Set<Microsoft.AspNetCore.Http.Features.IFormFeature>(new Microsoft.AspNetCore.Http.Features.FormFeature(c.Request,
             new Microsoft.AspNetCore.Http.Features.FormOptions
             {
-                ValueCountLimit = 8, ValueLengthLimit = 1024, KeyLengthLimit = 128,
-                MultipartBodyLengthLimit = 4096, BufferBodyLengthLimit = 4096
+                ValueCountLimit = 8,
+                ValueLengthLimit = 1024,
+                KeyLengthLimit = 128,
+                MultipartBodyLengthLimit = 4096,
+                BufferBodyLengthLimit = 4096
             }));
-        try { await csrf.ValidateRequestAsync(c); return true; }
+        try
+        {
+            await csrf.ValidateRequestAsync(c);
+            return true;
+        }
         catch (AntiforgeryValidationException) { return false; }
     }
 }

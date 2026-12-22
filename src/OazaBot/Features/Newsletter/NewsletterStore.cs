@@ -17,7 +17,8 @@ public sealed class NewsletterStore(NewsletterOptions options)
 
     private async Task<NpgsqlConnection> OpenAsync(CancellationToken ct)
     {
-        if (!options.Configured) throw new InvalidOperationException("Newsletter storage is not configured.");
+        if (!options.Configured)
+            throw new InvalidOperationException("Newsletter storage is not configured.");
         var db = new NpgsqlConnection(options.Connection);
         try
         {
@@ -78,7 +79,8 @@ public sealed class NewsletterStore(NewsletterOptions options)
 
     public async Task<string> InviteAsync(ulong? target, CancellationToken ct)
     {
-        if (!options.CanEnroll) throw new InvalidOperationException("Newsletter disabled.");
+        if (!options.CanEnroll)
+            throw new InvalidOperationException("Newsletter disabled.");
         string code = NewsletterCodes.Create();
         await using var db = await OpenAsync(ct);
         await using var cmd = Command(db, null, """
@@ -92,7 +94,8 @@ public sealed class NewsletterStore(NewsletterOptions options)
 
     public async Task<bool> IsInviteAvailableAsync(string code, CancellationToken ct)
     {
-        if (!options.CanEnroll || !NewsletterCodes.IsValid(code)) return false;
+        if (!options.CanEnroll || !NewsletterCodes.IsValid(code))
+            return false;
         await using var db = await OpenAsync(ct);
         await using var cmd = Command(db, null, """
             SELECT EXISTS (SELECT 1 FROM oazabot_newsletter_invites_v1
@@ -103,25 +106,30 @@ public sealed class NewsletterStore(NewsletterOptions options)
 
     public async Task<bool> RedeemAsync(string code, ulong user, CancellationToken ct)
     {
-        if (!options.CanEnroll || user == 0 || !NewsletterCodes.IsValid(code)) return false;
+        if (!options.CanEnroll || user == 0 || !NewsletterCodes.IsValid(code))
+            return false;
         await using var db = await OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         await using var consume = Command(db, tx, """
             DELETE FROM oazabot_newsletter_invites_v1 WHERE code_hash=@hash AND expires_at>now()
             AND (target_id IS NULL OR target_id=@user) RETURNING code_hash
             """, ("hash", NewsletterCodes.Hash(code)), ("user", Key(user)));
-        if (await consume.ExecuteScalarAsync(ct) is null) return false;
-        if (!await AddAsync(db, tx, user, "reader-confirmed", ct)) return false;
+        if (await consume.ExecuteScalarAsync(ct) is null)
+            return false;
+        if (!await AddAsync(db, tx, user, "reader-confirmed", ct))
+            return false;
         await tx.CommitAsync(ct);
         return true;
     }
 
     public async Task<bool> AddWithConsentAsync(ulong user, CancellationToken ct)
     {
-        if (!options.CanEnroll || user == 0) return false;
+        if (!options.CanEnroll || user == 0)
+            return false;
         await using var db = await OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
-        if (!await AddAsync(db, tx, user, "operator-confirmed", ct)) return false;
+        if (!await AddAsync(db, tx, user, "operator-confirmed", ct))
+            return false;
         await tx.CommitAsync(ct);
         return true;
     }
@@ -164,14 +172,16 @@ public sealed class NewsletterStore(NewsletterOptions options)
     // Only the first accepted request snapshots recipients. A retry or later edit cannot fan out again.
     public async Task<bool> QueueAsync(NewsletterIssue issue, CancellationToken ct)
     {
-        if (!options.CanSend || !issue.IsValid) throw new ArgumentException("Newsletter not eligible.");
+        if (!options.CanSend || !issue.IsValid)
+            throw new ArgumentException("Newsletter not eligible.");
         await using var db = await OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(ct);
         await using var insert = Command(db, tx, """
             INSERT INTO oazabot_newsletter_issues_v1(id,number,slug,queued_at)
             VALUES (@id,@number,@slug,now()) ON CONFLICT (id) DO NOTHING
             """, ("id", issue.Id), ("number", issue.Number), ("slug", issue.Slug));
-        if (await insert.ExecuteNonQueryAsync(ct) == 0) return false;
+        if (await insert.ExecuteNonQueryAsync(ct) == 0)
+            return false;
         await using var queue = Command(db, tx, """
             INSERT INTO oazabot_newsletter_deliveries_v1(issue_id,user_id,state,updated_at)
             SELECT @id,user_id,'pending',now() FROM oazabot_newsletter_subscribers_v1 WHERE NOT paused
@@ -183,7 +193,8 @@ public sealed class NewsletterStore(NewsletterOptions options)
 
     public async Task<NewsletterDelivery?> ReserveAsync(CancellationToken ct)
     {
-        if (!options.CanSend) return null;
+        if (!options.CanSend)
+            return null;
         await using var db = await OpenAsync(ct);
         await using var cmd = Command(db, null, """
             WITH next AS (
@@ -204,7 +215,8 @@ public sealed class NewsletterStore(NewsletterOptions options)
 
     public async Task CompleteAsync(NewsletterDelivery delivery, string state, CancellationToken ct)
     {
-        if (state is not ("sent" or "uncertain" or "unavailable")) throw new ArgumentException("Invalid outcome.");
+        if (state is not ("sent" or "uncertain" or "unavailable"))
+            throw new ArgumentException("Invalid outcome.");
         await using var db = await OpenAsync(ct);
         await using var tx = await db.BeginTransactionAsync(ct);
         await using var cmd = Command(db, tx, """
@@ -233,7 +245,8 @@ public sealed class NewsletterStore(NewsletterOptions options)
             """);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         var rows = new List<NewsletterSubscriber>();
-        while (await r.ReadAsync(ct)) rows.Add(new(r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetBoolean(3)));
+        while (await r.ReadAsync(ct))
+            rows.Add(new(r.GetString(0), r.GetDateTime(1), r.GetString(2), r.GetBoolean(3)));
         return rows.ToArray();
     }
 
@@ -250,7 +263,8 @@ public sealed class NewsletterStore(NewsletterOptions options)
             """);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         var rows = new List<NewsletterHistory>();
-        while (await r.ReadAsync(ct)) rows.Add(new(r.GetInt32(0), r.GetString(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4)));
+        while (await r.ReadAsync(ct))
+            rows.Add(new(r.GetInt32(0), r.GetString(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4)));
         return rows.ToArray();
     }
 }

@@ -12,11 +12,13 @@ public sealed class NewsletterWorker(NewsletterOptions options, NewsletterStore 
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            if (!options.CanSend || client.ConnectionState != ConnectionState.Connected) continue;
+            if (!options.CanSend || client.ConnectionState != ConnectionState.Connected)
+                continue;
             try
             {
                 var delivery = await store.ReserveAsync(stoppingToken);
-                if (delivery is not null) await DeliverAsync(delivery, stoppingToken);
+                if (delivery is not null)
+                    await DeliverAsync(delivery, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception)
@@ -30,21 +32,25 @@ public sealed class NewsletterWorker(NewsletterOptions options, NewsletterStore 
     private async Task DeliverAsync(NewsletterDelivery delivery, CancellationToken ct)
     {
         if (!ulong.TryParse(delivery.UserId, out var userId) || !options.CanSend ||
-            !await store.IsSubscribedAsync(userId, ct)) return;
+            !await store.IsSubscribedAsync(userId, ct))
+            return;
 
         string outcome = "uncertain";
         try
         {
             var request = new RequestOptions { CancelToken = ct };
             var user = await client.Rest.GetUserAsync(userId, request);
-            if (user is null) outcome = "unavailable";
+            if (user is null)
+                outcome = "unavailable";
             else
             {
                 var issue = new NewsletterIssue(delivery.IssueId, delivery.Number, delivery.Slug, "General");
-                if (!issue.IsValid) return;
+                if (!issue.IsValid)
+                    return;
                 // Recheck immediately before the external call. A DM already in flight
                 // cannot be recalled if the reader opts out at exactly that moment.
-                if (!options.CanSend || !await store.IsSubscribedAsync(userId, ct)) return;
+                if (!options.CanSend || !await store.IsSubscribedAsync(userId, ct))
+                    return;
                 var buttons = new ComponentBuilder()
                     .WithButton("Przeczytaj wydanie", style: ButtonStyle.Link, url: issue.Url)
                     .WithButton("Wypisz się / dane", style: ButtonStyle.Link, url: options.PublicBaseUrl + "/newsletter/preferences");
